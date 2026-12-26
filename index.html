@@ -1,0 +1,469 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Airline passenger satisfaction</title>
+<meta name="claude:search" content="Interactive dashboard of 129,880 airline passenger survey responses. Click a cabin class in any chart or legend to cross-filter the KPIs, charts and a sortable detail table; use the filter bar for travel purpose, age, delay and more. Light and dark themes. Also known as an airline customer satisfaction analytics dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: filter bar and shared cabin legend on top, KPI row, two charts side by side, dot plot full width, virtualized table last. */
+:root{
+  --bg:#f1f3f6; --surface:#ffffff; --surface2:#f5f6f9; --line:#e1e5eb; --grid:#e9ecf1;
+  --fg:#13171e; --fg2:#566070; --good:#0b7a2a;
+  --c0:#257de0; --c1:#f47230; --c2:#00b894;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Space Grotesk','Inter',system-ui,sans-serif;
+  --tipbg:#13171e; --tipfg:#f3f4f6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1013; --surface:#191919; --surface2:#212328; --line:#2d3037; --grid:#26292f;
+    --fg:#ecedef; --fg2:#a0a7b3; --good:#3ec45a;
+    --c0:#338ced; --c1:#e76624; --c2:#00a888;
+    --tipbg:#ecedef; --tipfg:#13171e; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1013; --surface:#191919; --surface2:#212328; --line:#2d3037; --grid:#26292f;
+  --fg:#ecedef; --fg2:#a0a7b3; --good:#3ec45a;
+  --c0:#338ced; --c1:#e76624; --c2:#00a888;
+  --tipbg:#ecedef; --tipfg:#13171e; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  font-variant-numeric:tabular-nums}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.c0{--c:var(--c0)} .c1{--c:var(--c1)} .c2{--c:var(--c2)}
+
+header{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{font:600 26px/1.15 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--fg2);margin:4px 0 0}
+.theme{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--fg2)}
+.theme:hover{color:var(--fg)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.filters{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
+.fgroup{display:flex;flex-direction:column;gap:4px;min-width:0}
+.flabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg2);font-weight:500}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--fg2);white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--surface)}
+.reset{margin-left:auto;border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--fg2)}
+.reset:hover{color:var(--fg);border-color:var(--fg2)}
+
+.scope{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.legend .flabel{margin-right:4px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px 5px 10px;cursor:pointer}
+.chip .n{color:var(--fg2)}
+.chip[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.scope-text{color:var(--fg2)}
+.scope-text b{color:var(--fg);font-weight:600}
+.clear{border:0;background:none;color:var(--fg);text-decoration:underline;cursor:pointer;padding:0 0 0 8px}
+
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{padding:14px 16px;min-width:0}
+.kpi .k{display:flex;align-items:center;gap:6px;color:var(--fg2);font-size:12px}
+.kpi .v{font:600 28px/1.2 var(--display);margin-top:6px;letter-spacing:-.01em;white-space:nowrap}
+.kpi .v small{font:400 13px var(--font);color:var(--fg2);margin-left:4px}
+.kpi .d{color:var(--fg2);font-size:12px;margin-top:2px;min-height:1.4em}
+.kpi .sw{width:8px;height:8px}
+
+.charts{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px}
+.charts .wide{grid-column:1/-1}
+h2{font:600 15px/1.3 var(--display);margin:0}
+.hint{color:var(--fg2);font-size:12px;margin:2px 0 14px}
+
+/* class bars */
+.bars{position:relative;display:flex;flex-direction:column;gap:10px;padding-top:22px}
+.brow{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;gap:10px;align-items:center;background:none;border:0;padding:0;text-align:left;cursor:pointer;width:100%}
+.brow .nm{display:flex;flex-direction:column;line-height:1.25}
+.brow .nm span{color:var(--fg2);font-size:12px}
+.brow .val{text-align:right;font-weight:600}
+.track{position:relative;height:28px;background:var(--surface2);border-radius:0 4px 4px 0}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--c);border-radius:0 4px 4px 0;min-width:0}
+.bars .plot{position:absolute;left:114px;right:62px;top:0;bottom:0;pointer-events:none}
+.ref{position:absolute;top:18px;bottom:0;border-left:1.5px dashed var(--fg2)}
+.ref span{position:absolute;top:-18px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:var(--fg2);background:var(--surface);padding:0 4px}
+.axis{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;gap:10px;margin-top:2px;color:var(--fg2);font-size:11px}
+.axis div{display:flex;justify-content:space-between}
+
+/* stacked columns */
+.stack{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;margin-top:22px}
+.yax{position:relative;height:220px;color:var(--fg2);font-size:11px}
+.yax span{position:absolute;right:0;transform:translateY(50%)}
+.plotarea{position:relative;height:220px}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
+.gl.base{border-top-color:var(--fg2)}
+.cols{position:absolute;inset:0;display:flex;gap:10px;padding:0 6px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column-reverse;justify-content:flex-start;height:100%}
+.col .seg2{display:block;width:100%;border:0;padding:0;background:var(--c);background-clip:padding-box;cursor:pointer;flex:none}
+.col .seg2:not(:first-child){border-bottom:2px solid var(--surface)}
+.col .seg2:last-of-type{border-radius:4px 4px 0 0}
+.col .tot{flex:none;height:18px;text-align:center;font-size:11px;color:var(--fg2);line-height:18px;white-space:nowrap}
+.xax{grid-column:2;display:flex;gap:10px;padding:0 6px;color:var(--fg2);font-size:12px}
+.xax span{flex:1;text-align:center}
+
+/* dot plot */
+.dots{display:flex;flex-direction:column}
+.drow{display:grid;grid-template-columns:132px minmax(0,1fr) 44px;gap:12px;align-items:center;height:30px}
+.drow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drow .val{text-align:right;font-weight:600}
+.dtrack{position:relative;height:100%}
+.dtrack i{position:absolute;top:0;bottom:0;border-left:1px solid var(--grid)}
+.dtrack .rng{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--grid);border:0}
+.dot{position:absolute;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);background:none;border:0;padding:0;cursor:pointer}
+.dot::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface)}
+.dot:hover{z-index:3}
+.dscale{display:grid;grid-template-columns:132px minmax(0,1fr) 44px;gap:12px;color:var(--fg2);font-size:11px;margin-top:4px}
+.dscale div{position:relative;height:14px}
+.dscale div span{position:absolute;transform:translateX(-50%)}
+
+[data-sel] .mark,[data-sel] .chip{transition:opacity .15s}
+body[data-sel="0"] .mark:not([data-c="0"]),body[data-sel="0"] .chip:not([data-c="0"]),
+body[data-sel="1"] .mark:not([data-c="1"]),body[data-sel="1"] .chip:not([data-c="1"]),
+body[data-sel="2"] .mark:not([data-c="2"]),body[data-sel="2"] .chip:not([data-c="2"]){opacity:.22}
+body[data-sel="0"] .dot[data-c="0"],body[data-sel="1"] .dot[data-c="1"],body[data-sel="2"] .dot[data-c="2"]{z-index:2}
+body[data-sel="0"] .dot[data-c="0"]::before,body[data-sel="1"] .dot[data-c="1"]::before,body[data-sel="2"] .dot[data-c="2"]::before{inset:3px}
+
+/* table */
+.thead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-bottom:12px}
+.tscroll{height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px;position:relative;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
+th,td{padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--grid);text-align:left}
+td{height:32px}
+td.num,th.num{text-align:right}
+th{position:sticky;top:0;z-index:2;background:var(--surface2);height:44px;font-weight:500;font-size:12px;color:var(--fg2);white-space:normal;line-height:1.2;border-bottom:1px solid var(--line);padding:0}
+th button{width:100%;height:100%;border:0;background:none;cursor:pointer;text-align:inherit;padding:0 10px;color:inherit;display:flex;align-items:center;gap:4px;justify-content:flex-start}
+th.num button{justify-content:flex-end}
+th button:hover{color:var(--fg)}
+th[aria-sort="ascending"] button,th[aria-sort="descending"] button{color:var(--fg)}
+.stk{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--line)}
+th.stk{z-index:3;background:var(--surface2)}
+td .sw{margin-right:8px}
+.pill.ok{color:var(--good);font-weight:500}
+.na{color:var(--fg2)}
+.empty{padding:48px 16px;text-align:center;color:var(--fg2);white-space:normal}
+
+.loader{padding:40px 16px;text-align:center;color:var(--fg2)}
+.bar{height:4px;background:var(--line);border-radius:2px;max-width:260px;margin:12px auto 0;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--fg)}
+
+#tip{position:fixed;z-index:50;background:var(--tipbg);color:var(--tipfg);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.4;pointer-events:none;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#tip b{font-weight:600}
+
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.charts{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .brow,.axis{grid-template-columns:84px minmax(0,1fr) 46px}
+  .bars .plot{left:94px;right:56px}
+  .drow,.dscale{grid-template-columns:92px minmax(0,1fr) 38px;gap:8px}
+  .drow{font-size:12px}
+  .reset{margin-left:0}
+  .stack{grid-template-columns:36px minmax(0,1fr)}
+  .cols,.xax{gap:4px;padding:0 2px}
+  .col .tot{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap" id="app">
+  <header>
+    <div>
+      <h1>Airline passenger satisfaction</h1>
+      <p class="sub">129,880 survey responses, 14 service ratings, three cabin classes. Select a class in any chart or the legend to cross-filter the page.</p>
+    </div>
+    <button class="theme" id="theme" type="button" aria-label="Change color theme">Theme: auto</button>
+  </header>
+
+  <section class="card filters" id="filters" aria-label="Filters"></section>
+
+  <section class="scope" aria-label="Cabin class legend and current scope">
+    <div class="legend" id="legend" role="group" aria-label="Cabin class (click to cross-filter)"></div>
+    <div class="scope-text" id="scopeText" aria-live="polite"></div>
+  </section>
+
+  <div id="loader" class="card loader">Loading passenger records<div class="bar"><div id="prog"></div></div></div>
+
+  <div id="main" hidden>
+    <section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+    <section class="charts" style="margin-top:12px">
+      <div class="card">
+        <h2>Satisfaction rate by cabin class</h2>
+        <p class="hint">Share of passengers whose overall rating is Satisfied</p>
+        <div class="bars" id="bars"></div>
+        <div class="axis"><span></span><div><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><span></span></div>
+      </div>
+      <div class="card">
+        <h2>Passengers by age band</h2>
+        <p class="hint">Count of passengers, stacked by cabin class</p>
+        <div class="stack"><div class="yax" id="yax"></div><div class="plotarea" id="plot"></div><div class="xax" id="xax"></div></div>
+      </div>
+      <div class="card wide">
+        <h2>Average rating by service</h2>
+        <p class="hint">Mean score from 1 (lowest) to 5 (highest), one dot per cabin class, weakest service first. Ratings marked not applicable are left out. The number at right is the selected class, or all classes.</p>
+        <div class="dots" id="dots"></div>
+        <div class="dscale"><span></span><div id="dscale"></div><span></span></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:12px">
+      <div class="thead">
+        <h2>Passenger detail</h2>
+        <span class="scope-text" id="rowCount"></span>
+      </div>
+      <div class="tscroll" id="tscroll" tabindex="0" aria-label="Passenger detail table, scrolls in both directions"></div>
+    </section>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+(function(){
+const CLS=['Business','Economy','Economy Plus'];
+const SERV=['Time convenience','Online booking','Check-in','Online boarding','Gate location','On-board service','Seat comfort','Leg room','Cleanliness','Food and drink','In-flight service','In-flight Wi-Fi','Entertainment','Baggage handling'];
+const BANDS=[[0,19,'Under 20'],[20,29,'20–29'],[30,39,'30–39'],[40,49,'40–49'],[50,59,'50–59'],[60,200,'60+']];
+const FILTERS=[
+ {key:'trav',label:'Purpose of travel',opts:[['All',-1],['Business',0],['Personal',1]]},
+ {key:'cust',label:'Customer type',opts:[['All',-1],['First-time',0],['Returning',1]]},
+ {key:'gen',label:'Gender',opts:[['All',-1],['Female',0],['Male',1]]},
+ {key:'sat',label:'Outcome',opts:[['All',-1],['Satisfied',1],['Neutral / dissatisfied',0]]},
+ {key:'age',label:'Age',opts:[['All',0],['Under 25',1],['25–39',2],['40–59',3],['60+',4]]},
+ {key:'arr',label:'Arrival',opts:[['All',0],['Under 15 min late',1],['15+ min late',2]]}
+];
+const AGER=[[0,200],[0,24],[25,39],[40,59],[60,200]];
+const f={trav:-1,cust:-1,gen:-1,sat:-1,age:0,arr:0};
+let sel=-1, N=0, total=0;
+let id,gen,age,cust,trav,cls,dist,dd,ad,sat,rat,mask;
+let A, view=new Int32Array(0), sort={col:-1,dir:1}, order=[];
+const nf=new Intl.NumberFormat('en-US');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const pct=(a,b)=>b?(100*a/b):NaN;
+const fx=(x,d)=>isFinite(x)?x.toFixed(d):'–';
+
+/* ---------- theme ---------- */
+const root=document.documentElement; let theme='auto';
+try{theme=localStorage.getItem('aps-theme')||'auto'}catch(e){}
+function applyTheme(){ if(theme==='auto')root.removeAttribute('data-theme'); else root.setAttribute('data-theme',theme); $('#theme').textContent='Theme: '+theme; try{localStorage.setItem('aps-theme',theme)}catch(e){} }
+$('#theme').onclick=()=>{theme=theme==='auto'?'light':theme==='light'?'dark':'auto';applyTheme()};
+applyTheme();
+
+/* ---------- filters + legend ---------- */
+function buildFilters(){
+  $('#filters').innerHTML=FILTERS.map(g=>`<div class="fgroup"><span class="flabel" id="fl-${g.key}">${g.label}</span><div class="seg" role="group" aria-labelledby="fl-${g.key}">${
+    g.opts.map(o=>`<button type="button" data-k="${g.key}" data-v="${o[1]}" aria-pressed="${f[g.key]===o[1]}">${o[0]}</button>`).join('')}</div></div>`).join('')+
+    '<button class="reset" id="reset" type="button">Reset filters</button>';
+}
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.id==='reset'){Object.assign(f,{trav:-1,cust:-1,gen:-1,sat:-1,age:0,arr:0});}
+  else if(b.dataset.k){f[b.dataset.k]=+b.dataset.v;}
+  else return;
+  document.querySelectorAll('#filters .seg button').forEach(x=>x.setAttribute('aria-pressed',String(f[x.dataset.k]===+x.dataset.v)));
+  aggregate(); renderAll();
+});
+function toggle(c){ sel=(sel===c)?-1:c; renderSel(); }
+$('#legend').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(b)toggle(+b.dataset.c)});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sel>=0){sel=-1;renderSel();} });
+$('#main').addEventListener('click',e=>{const m=e.target.closest('.mark'); if(m)toggle(+m.dataset.c)});
+document.addEventListener('click',e=>{ if(e.target.id==='clearSel'){sel=-1;renderSel();} });
+
+/* ---------- data ---------- */
+async function load(){
+  const res=await fetch('passengers.csv');
+  let text;
+  if(res.body&&res.body.getReader){
+    const rd=res.body.getReader(),dec=new TextDecoder(),parts=[];let got=0;
+    const tot=+res.headers.get('content-length')||5608008;
+    for(;;){const r=await rd.read(); if(r.done)break; got+=r.value.length; parts.push(dec.decode(r.value,{stream:true})); $('#prog').style.width=Math.min(100,100*got/tot)+'%';}
+    parts.push(dec.decode()); text=parts.join('');
+  } else text=await res.text();
+  const lines=text.split('\n'); N=lines.length; while(N&&!lines[N-1])N--;
+  id=new Int32Array(N);gen=new Uint8Array(N);age=new Uint8Array(N);cust=new Uint8Array(N);trav=new Uint8Array(N);cls=new Uint8Array(N);
+  dist=new Int16Array(N);dd=new Int16Array(N);ad=new Int16Array(N);sat=new Uint8Array(N);rat=new Uint8Array(N*14);mask=new Uint8Array(N);
+  for(let i=0;i<N;i++){
+    const p=lines[i].split(',');
+    id[i]=+p[0];gen[i]=+p[1];age[i]=+p[2];cust[i]=+p[3];trav[i]=+p[4];cls[i]=+p[5];dist[i]=+p[6];dd[i]=+p[7];ad[i]=+p[8];sat[i]=+p[10];
+    const r=p[9],o=i*14; for(let j=0;j<14;j++)rat[o+j]=r.charCodeAt(j)-48;
+  }
+  total=N;
+}
+
+function aggregate(){
+  A={n:[0,0,0],s:[0,0,0],arrS:[0,0,0],arrN:[0,0,0],dS:[0,0,0],aS:[0,0,0],rS:[0,0,0],rN:[0,0,0],
+     rs:new Float64Array(42),rc:new Int32Array(42),band:new Int32Array(18),all:0};
+  const ar=AGER[f.age];
+  for(let i=0;i<N;i++){
+    let ok=1;
+    if(f.trav>=0&&trav[i]!==f.trav)ok=0;
+    else if(f.cust>=0&&cust[i]!==f.cust)ok=0;
+    else if(f.gen>=0&&gen[i]!==f.gen)ok=0;
+    else if(f.sat>=0&&sat[i]!==f.sat)ok=0;
+    else if(f.age&&(age[i]<ar[0]||age[i]>ar[1]))ok=0;
+    else if(f.arr===1&&!(ad[i]>=0&&ad[i]<15))ok=0;
+    else if(f.arr===2&&!(ad[i]>=15))ok=0;
+    mask[i]=ok; if(!ok)continue;
+    const c=cls[i]; A.all++; A.n[c]++; A.s[c]+=sat[i]; A.dS[c]+=dist[i]; A.aS[c]+=age[i];
+    if(ad[i]>=0){A.arrS[c]+=ad[i];A.arrN[c]++;}
+    const a=age[i]; let b=a<20?0:a<30?1:a<40?2:a<50?3:a<60?4:5; A.band[b*3+c]++;
+    const o=i*14;
+    for(let j=0;j<14;j++){const v=rat[o+j]; if(v>0){A.rs[j*3+c]+=v;A.rc[j*3+c]++;A.rS[c]+=v;A.rN[c]++;}}
+  }
+}
+const sum=(arr,c)=>c<0?arr[0]+arr[1]+arr[2]:arr[c];
+function kv(c){
+  const n=sum(A.n,c);
+  return {n, rate:pct(sum(A.s,c),n), rating:sum(A.rS,c)/sum(A.rN,c), delay:sum(A.arrS,c)/sum(A.arrN,c), dist:sum(A.dS,c)/n};
+}
+
+/* ---------- render ---------- */
+function renderKpis(){
+  const k=kv(sel), all=kv(-1), has=sel>=0;
+  const dl=(a,b,d,unit)=>{ if(!has)return 'All cabin classes'; if(!isFinite(a)||!isFinite(b))return ''; const x=a-b; return (x>=0?'▲ ':'▼ ')+Math.abs(x).toFixed(d)+unit+' vs all classes'; };
+  const sw=has?`<span class="sw c${sel}"></span>`:'';
+  const items=[
+    ['Passengers',nf.format(k.n),'',has?fx(pct(k.n,all.n),1)+'% of filtered passengers':'All cabin classes'],
+    ['Satisfied',fx(k.rate,1),'%',dl(k.rate,all.rate,1,' pts')],
+    ['Average service rating',fx(k.rating,2),'/ 5',dl(k.rating,all.rating,2,'')],
+    ['Average arrival delay',fx(k.delay,1),'min',dl(k.delay,all.delay,1,' min')],
+    ['Average flight distance',isFinite(k.dist)?nf.format(Math.round(k.dist)):'–','mi',dl(k.dist,all.dist,0,' mi')]
+  ];
+  $('#kpis').innerHTML=items.map(x=>`<div class="card kpi"><div class="k">${sw}${x[0]}</div><div class="v">${x[1]}<small>${x[2]}</small></div><div class="d">${x[3]}</div></div>`).join('');
+}
+function renderLegend(){
+  $('#legend').innerHTML='<span class="flabel">Cabin class</span>'+CLS.map((n,c)=>`<button type="button" class="chip c${c}" data-c="${c}" aria-pressed="${sel===c}"><span class="sw"></span>${n}<span class="n">${nf.format(A.n[c])}</span></button>`).join('');
+}
+function renderScope(){
+  const parts=[];
+  FILTERS.forEach(g=>{ if(f[g.key]!==(g.key==='age'||g.key==='arr'?0:-1)){ const o=g.opts.find(o=>o[1]===f[g.key]); parts.push(o[0]); } });
+  const k=kv(sel);
+  $('#scopeText').innerHTML=`Showing <b>${nf.format(k.n)}</b> of ${nf.format(total)} passengers`+(sel>=0?` in <b>${CLS[sel]}</b>`:'')+(parts.length?` · ${parts.join(', ')}`:'')+(sel>=0?'<button class="clear" id="clearSel" type="button">Clear class</button>':'');
+}
+function renderBars(){
+  const allRate=kv(-1).rate;
+  let h='<div class="plot"><div class="ref" style="left:'+(isFinite(allRate)?allRate:0)+'%;'+(isFinite(allRate)?'':'display:none')+'"><span>All classes '+fx(allRate,1)+'%</span></div></div>';
+  for(let c=0;c<3;c++){
+    const r=pct(A.s[c],A.n[c]);
+    const tip=`<b>${CLS[c]}</b><br>${fx(r,1)}% satisfied<br>${nf.format(A.s[c])} of ${nf.format(A.n[c])} passengers`;
+    h+=`<button type="button" class="brow mark c${c}" data-c="${c}" data-tip="${esc(tip)}" aria-label="${CLS[c]}: ${fx(r,1)} percent satisfied. Select to filter."><span class="nm">${CLS[c]}<span>${nf.format(A.n[c])}</span></span><span class="track"><span class="fill" style="width:${isFinite(r)?r:0}%"></span></span><span class="val">${fx(r,1)}%</span></button>`;
+  }
+  $('#bars').innerHTML=h;
+}
+function niceMax(v){ if(v<=0)return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); for(const m of [1,2,2.5,5,10]){ if(m*p>=v)return m*p; } return 10*p; }
+function renderStack(){
+  let mx=0; for(let b=0;b<6;b++){ mx=Math.max(mx,A.band[b*3]+A.band[b*3+1]+A.band[b*3+2]); }
+  const ymax=niceMax(mx), step=ymax/4;
+  let gl='',ya='';
+  for(let i=0;i<=4;i++){ const v=step*i; const p=100*v/ymax; gl+=`<div class="gl${i===0?' base':''}" style="bottom:${p}%"></div>`; ya+=`<span style="bottom:${p}%">${v>=1000?nf.format(v/1000)+'k':v}</span>`; }
+  $('#yax').innerHTML=ya;
+  let cols='';
+  for(let b=0;b<6;b++){
+    let t=0, segs='';
+    for(let c=0;c<3;c++){
+      const n=A.band[b*3+c]; t+=n; if(!n)continue;
+      const tip=`<b>${CLS[c]}</b>, age ${BANDS[b][2]}<br>${nf.format(n)} passengers`;
+      segs+=`<button type="button" class="seg2 mark c${c}" data-c="${c}" style="height:${100*n/ymax}%" data-tip="${esc(tip)}" aria-label="${CLS[c]}, age ${BANDS[b][2]}: ${nf.format(n)} passengers. Select to filter."></button>`;
+    }
+    cols+=`<div class="col">${segs}<div class="tot">${t>=1000?(t/1000).toFixed(1)+'k':t}</div></div>`;
+  }
+  $('#plot').innerHTML=gl+`<div class="cols">${cols}</div>`;
+  $('#xax').innerHTML=BANDS.map(b=>`<span>${b[2]}</span>`).join('');
+}
+function renderDots(){
+  const mean=(j,c)=>A.rc[j*3+c]?A.rs[j*3+c]/A.rc[j*3+c]:NaN;
+  const tot=j=>{const n=A.rc[j*3]+A.rc[j*3+1]+A.rc[j*3+2]; return n?(A.rs[j*3]+A.rs[j*3+1]+A.rs[j*3+2])/n:NaN};
+  const order=[...Array(14).keys()].sort((a,b)=>(tot(a)||9)-(tot(b)||9));
+  const pos=m=>100*(m-1)/4;
+  let h='';
+  for(const j of order){
+    const ms=[0,1,2].map(c=>mean(j,c)), ok=ms.filter(isFinite);
+    const lo=Math.min(...ok), hi=Math.max(...ok);
+    let g='';
+    for(let i=0;i<=4;i++) g+=`<i style="left:${25*i}%"></i>`;
+    if(ok.length>1) g+=`<i class="rng" style="left:${pos(lo)}%;width:${pos(hi)-pos(lo)}%"></i>`;
+    for(let c=0;c<3;c++){ if(!isFinite(ms[c]))continue;
+      const tip=`<b>${CLS[c]}</b>, ${SERV[j]}<br>${ms[c].toFixed(2)} average from ${nf.format(A.rc[j*3+c])} ratings`;
+      g+=`<button type="button" class="dot mark c${c}" data-c="${c}" style="left:${pos(ms[c])}%" data-tip="${esc(tip)}" aria-label="${CLS[c]}, ${SERV[j]}: ${ms[c].toFixed(2)} of 5. Select to filter."></button>`; }
+    const shown=sel>=0?ms[sel]:tot(j);
+    h+=`<div class="drow"><span class="nm">${SERV[j]}</span><div class="dtrack">${g}</div><span class="val">${fx(shown,2)}</span></div>`;
+  }
+  $('#dots').innerHTML=h;
+}
+$('#dscale').innerHTML=[1,2,3,4,5].map((v,i)=>`<span style="left:${25*i}%">${v}</span>`).join('');
+
+function renderCharts(){ renderBars(); renderStack(); renderDots(); }
+function renderSel(){
+  if(sel>=0)document.body.setAttribute('data-sel',sel); else document.body.removeAttribute('data-sel');
+  renderLegend(); renderKpis(); renderScope(); renderDots(); buildView();
+}
+function renderAll(){ renderLegend(); renderKpis(); renderScope(); renderCharts(); buildView(); if(sel>=0)document.body.setAttribute('data-sel',sel); }
+
+/* ---------- tooltip ---------- */
+const tip=$('#tip');
+function place(x,y){ const w=tip.offsetWidth,h=tip.offsetHeight; let l=x+14,t=y+14; if(l+w>innerWidth-8)l=x-w-14; if(t+h>innerHeight-8)t=y-h-14; tip.style.left=Math.max(8,l)+'px'; tip.style.top=Math.max(8,t)+'px'; }
+document.addEventListener('mouseover',e=>{ const m=e.target.closest('[data-tip]'); if(m){tip.innerHTML=m.dataset.tip;tip.hidden=false;place(e.clientX,e.clientY);} else tip.hidden=true; });
+document.addEventListener('mousemove',e=>{ if(!tip.hidden)place(e.clientX,e.clientY); });
+document.addEventListener('focusin',e=>{ const m=e.target.closest&&e.target.closest('[data-tip]'); if(m){tip.innerHTML=m.dataset.tip;tip.hidden=false;const r=m.getBoundingClientRect();place(r.left+r.width/2,r.top+r.height/2);} });
+document.addEventListener('focusout',()=>{tip.hidden=true});
+
+/* ---------- table ---------- */
+const RH=32;
+const COLS=[
+ {l:'ID',w:76,num:1,stk:1,g:i=>id[i],f:i=>id[i]},
+ {l:'Gender',w:80,g:i=>gen[i],f:i=>gen[i]?'Male':'Female'},
+ {l:'Age',w:60,num:1,g:i=>age[i],f:i=>age[i]},
+ {l:'Customer type',w:104,g:i=>cust[i],f:i=>cust[i]?'Returning':'First-time'},
+ {l:'Purpose of travel',w:108,g:i=>trav[i],f:i=>trav[i]?'Personal':'Business'},
+ {l:'Cabin class',w:140,g:i=>cls[i],f:i=>`<span class="sw c${cls[i]}"></span>${CLS[cls[i]]}`},
+ {l:'Flight distance (mi)',w:104,num:1,g:i=>dist[i],f:i=>nf.format(dist[i])},
+ {l:'Departure delay (min)',w:108,num:1,g:i=>dd[i],f:i=>dd[i]},
+ {l:'Arrival delay (min)',w:104,num:1,g:i=>ad[i],f:i=>ad[i]<0?'<span class="na">n/a</span>':ad[i]},
+ ...SERV.map((s,j)=>({l:s,w:92,num:1,g:i=>rat[i*14+j],f:i=>rat[i*14+j]||'<span class="na">n/a</span>'})),
+ {l:'Overall satisfaction',w:190,g:i=>sat[i],f:i=>sat[i]?'<span class="pill ok">✓ Satisfied</span>':'<span class="pill">– Neutral or dissatisfied</span>'}
+];
+const TW=COLS.reduce((a,c)=>a+c.w,0);
+const sc=$('#tscroll'); let raf=0;
+function buildHead(){
+  sc.innerHTML=`<table style="width:${TW}px"><colgroup>${COLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><thead><tr>${COLS.map((c,k)=>`<th class="${c.num?'num ':''}${c.stk?'stk':''}" data-col="${k}" scope="col" aria-sort="none"><button type="button" title="Sort by ${esc(c.l)}">${c.l}<span class="arr"></span></button></th>`).join('')}</tr></thead><tbody id="tb"></tbody></table>`;
+}
+sc.addEventListener('click',e=>{
+  const th=e.target.closest('th'); if(!th)return; const k=+th.dataset.col;
+  if(sort.col===k){ if(sort.dir===1)sort.dir=-1; else sort={col:-1,dir:1}; } else sort={col:k,dir:1};
+  sc.querySelectorAll('th').forEach(t=>{const kk=+t.dataset.col; t.setAttribute('aria-sort',kk===sort.col?(sort.dir===1?'ascending':'descending'):'none'); t.querySelector('.arr').textContent=kk===sort.col?(sort.dir===1?' ▲':' ▼'):'';});
+  buildView();
+});
+function buildView(){
+  let n=0; for(let i=0;i<N;i++) if(mask[i]&&(sel<0||cls[i]===sel))n++;
+  const v=new Int32Array(n); let p=0; for(let i=0;i<N;i++) if(mask[i]&&(sel<0||cls[i]===sel))v[p++]=i;
+  if(sort.col>=0){ const g=COLS[sort.col].g, d=sort.dir; v.sort((a,b)=>(g(a)-g(b))*d||a-b); }
+  view=v; sc.scrollTop=0; renderRows();
+  $('#rowCount').textContent=`${nf.format(n)} rows${sel>=0?' · '+CLS[sel]:''} · scroll sideways for all 14 service ratings`;
+}
+function renderRows(){
+  const tb=$('#tb'); if(!tb)return;
+  const n=view.length;
+  if(!n){ tb.innerHTML=`<tr><td class="empty" colspan="${COLS.length}" style="width:${TW}px">No passengers match these filters. Reset filters or clear the class selection.</td></tr>`; return; }
+  const h=sc.clientHeight||460;
+  const s=Math.max(0,Math.floor((sc.scrollTop-44)/RH)-6), e=Math.min(n,Math.ceil((sc.scrollTop+h)/RH)+6);
+  let html=s?`<tr style="height:${s*RH}px"><td colspan="${COLS.length}" style="padding:0;border:0"></td></tr>`:'';
+  for(let r=s;r<e;r++){ const i=view[r]; html+='<tr>'+COLS.map(c=>`<td class="${c.num?'num ':''}${c.stk?'stk':''}">${c.f(i)}</td>`).join('')+'</tr>'; }
+  if(e<n) html+=`<tr style="height:${(n-e)*RH}px"><td colspan="${COLS.length}" style="padding:0;border:0"></td></tr>`;
+  tb.innerHTML=html;
+}
+sc.addEventListener('scroll',()=>{ if(!raf)raf=requestAnimationFrame(()=>{raf=0;renderRows();}); });
+
+/* ---------- boot ---------- */
+buildFilters();
+renderLegendPlaceholder();
+function renderLegendPlaceholder(){ $('#legend').innerHTML='<span class="flabel">Cabin class</span>'+CLS.map((n,c)=>`<span class="chip c${c}"><span class="sw"></span>${n}</span>`).join(''); }
+load().then(()=>{ buildHead(); aggregate(); $('#loader').hidden=true; $('#main').hidden=false; renderAll(); })
+ .catch(err=>{ $('#loader').textContent='Could not load the passenger data. Reload the page to try again.'; console.error(err); });
+})();
+</script>
+
+</body></html>
